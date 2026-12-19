@@ -155,3 +155,14 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Hardhat / FHEVM
+artifacts
+cache
+types
+deployments
+fhevmTemp
+.env
+*.env
+.env.*
+!.env.example
