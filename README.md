@@ -39,3 +39,7 @@ Copy `.env.example`, set the values (or use `npx hardhat keystore set`), then de
 ## Credits
 
 Tooling files (Hardhat, TypeScript and lint configuration) start from [zama-ai/fhevm-hardhat-template](https://github.com/zama-ai/fhevm-hardhat-template), which is BSD-3-Clause-Clear licensed. Gorah's contracts and tests are MIT licensed.
+
+## Deploy to BSC testnet
+
+Keys never go in the repo. In the GitHub repo settings, add the secrets `BSC_TESTNET_RPC_URL` and `BSC_TESTNET_PRIVATE_KEY` (a fresh testnet-only wallet funded with test BNB). Then run the **Deploy to BSC testnet** workflow from the Actions tab and give it the address of the ERC-7984 token to accept. It compiles, runs the tests, deploys `IncomeVault` and `ProofIssuer`, and links them.

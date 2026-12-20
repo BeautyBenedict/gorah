@@ -166,3 +166,4 @@ fhevmTemp
 *.env
 .env.*
 !.env.example
+ignition-params.json
