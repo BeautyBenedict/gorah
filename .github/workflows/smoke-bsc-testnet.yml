@@ -1,0 +1,28 @@
+name: Smoke test on BSC testnet
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: 'false'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.x
+      - run: npm ci
+      - run: npm run compile
+      - name: Run smoke test
+        env:
+          BSC_TESTNET_RPC_URL: ${{ secrets.BSC_TESTNET_RPC_URL }}
+          BSC_TESTNET_PRIVATE_KEY: ${{ secrets.BSC_TESTNET_PRIVATE_KEY }}
+          TOKEN: '0xbD875FBC6048461f703691793049Da082CeF9e78'
+          VAULT: '0xD3d5cC040010c501d41567feb8B58a465f25F68e'
+          ISSUER: '0xf7d98bCa84FB601580994d9005EEB641564C2027'
+        run: node scripts/smoke-bsc.mjs
