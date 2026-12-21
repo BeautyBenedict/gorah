@@ -44,7 +44,7 @@ Decryption is controlled by Zama's access-control list: the vault grants the wor
 3. **Self-payment.** A worker could pay their own invoices from other wallets. The minimum-distinct-payers criterion makes this harder, not impossible. Real mitigation needs payer identity or reputation, which is future work.
 4. **Payer counting is approximate.** Each payer is counted on their first payment only, and only if something was actually moved. A payer whose first payment moved zero is not counted later.
 5. **Fixed policy.** The limit multiplier (3x), the period length (30 days) and the 12-month window are constants.
-6. **Token behaviour is an open item.** The vault relies on `confidentialTransferFrom` returning the amount actually moved, with permission for the caller to use it. The mock grants this. Confirm it against Zama's deployed BNB-testnet token before the final deploy.
+6. **Token behaviour (resolved).** The vault relies on `confidentialTransferFrom` returning the amount actually moved, with permission for the caller to use it. The mock grants this, and the live smoke test confirmed the real BSC-testnet token does too.
 7. **Lender adoption is unproven.** The verifier page is a demonstration. No lender accepts these results today.
 
 ## Not built yet
