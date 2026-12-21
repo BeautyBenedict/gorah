@@ -34,6 +34,7 @@ jobs:
         env:
           BSC_TESTNET_RPC_URL: ${{ secrets.BSC_TESTNET_RPC_URL }}
           BSC_TESTNET_PRIVATE_KEY: ${{ secrets.BSC_TESTNET_PRIVATE_KEY }}
+          HARDHAT_IGNITION_CONFIRM_DEPLOYMENT: 'false'
         run: npx hardhat ignition deploy ignition/modules/Gorah.ts --network bscTestnet --parameters ignition-params.json
       - name: Show deployed addresses
         run: cat ignition/deployments/chain-97/deployed_addresses.json
