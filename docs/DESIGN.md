@@ -58,3 +58,13 @@ Decryption is controlled by Zama's access-control list: the vault grants the wor
 ## Hackathon requirements (Zama track)
 
 Functioning BSC-testnet deployment and live web demo, contract and frontend code with documentation, a three-minute video, and an X thread or article. Judged on use case, confidentiality design, functionality, user experience and mainnet readiness. Source: https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon
+
+## Deployment (BSC testnet, chain 97)
+
+| Contract                                                                            | Address                                      |
+| ----------------------------------------------------------------------------------- | -------------------------------------------- |
+| IncomeVault                                                                         | `0xD3d5cC040010c501d41567feb8B58a465f25F68e` |
+| ProofIssuer                                                                         | `0xf7d98bCa84FB601580994d9005EEB641564C2027` |
+| Payment token (cUSDCMock, taken from other hackathon repos, not yet verified by us) | `0xbD875FBC6048461f703691793049Da082CeF9e78` |
+
+The vault and issuer are linked with the one-time `setIssuer` call. Still to do: pay one real invoice against this token to confirm the operator model and the ACL on the returned transfer handle.
