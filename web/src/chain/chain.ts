@@ -152,7 +152,8 @@ const CHUNK = 4_000n;
 async function scan<T>(read: (from: bigint, to: bigint) => Promise<T[]>): Promise<T[]> {
   const latest = await pub.getBlockNumber();
   const ranges: [bigint, bigint][] = [];
-  for (let from = DEPLOY_BLOCK; from <= latest; from += CHUNK) ranges.push([from, from + CHUNK - 1n > latest ? latest : from + CHUNK - 1n]);
+  for (let from = DEPLOY_BLOCK; from <= latest; from += CHUNK)
+    ranges.push([from, from + CHUNK - 1n > latest ? latest : from + CHUNK - 1n]);
   const out: T[] = [];
   for (let i = 0; i < ranges.length; i += 6) {
     const batch = await Promise.all(ranges.slice(i, i + 6).map(([a, b]) => read(a, b)));
@@ -165,10 +166,24 @@ export type Invoice = { id: Hex; paid: boolean; payer?: Address; period?: number
 
 export async function myInvoices(worker: Address): Promise<Invoice[]> {
   const created = await scan((fromBlock, toBlock) =>
-    pub.getContractEvents({ address: ADDRESSES.vault, abi: vaultAbi, eventName: 'InvoiceCreated', args: { worker }, fromBlock, toBlock }),
+    pub.getContractEvents({
+      address: ADDRESSES.vault,
+      abi: vaultAbi,
+      eventName: 'InvoiceCreated',
+      args: { worker },
+      fromBlock,
+      toBlock,
+    }),
   );
   const paid = await scan((fromBlock, toBlock) =>
-    pub.getContractEvents({ address: ADDRESSES.vault, abi: vaultAbi, eventName: 'InvoicePaid', args: { worker }, fromBlock, toBlock }),
+    pub.getContractEvents({
+      address: ADDRESSES.vault,
+      abi: vaultAbi,
+      eventName: 'InvoicePaid',
+      args: { worker },
+      fromBlock,
+      toBlock,
+    }),
   );
   return created
     .map((e) => {
@@ -182,14 +197,39 @@ export async function myInvoices(worker: Address): Promise<Invoice[]> {
 export const newInvoiceId = (worker: Address) => keccak256(toHex(`${worker}-${Date.now()}-${Math.random()}`));
 
 export const createInvoice = (account: Address, id: Hex) =>
-  send(account, { address: ADDRESSES.vault, abi: vaultAbi, functionName: 'createInvoice', args: [id], account, chain: bscTestnet });
+  send(account, {
+    address: ADDRESSES.vault,
+    abi: vaultAbi,
+    functionName: 'createInvoice',
+    args: [id],
+    account,
+    chain: bscTestnet,
+  });
 
 export async function getTestTokens(account: Address, amountUnits = 1_000n) {
   const amount = amountUnits * 10n ** 6n;
   const base = { account, chain: bscTestnet } as const;
-  await send(account, { ...base, address: ADDRESSES.underlying, abi: erc20Abi, functionName: 'mint', args: [account, amount] });
-  await send(account, { ...base, address: ADDRESSES.underlying, abi: erc20Abi, functionName: 'approve', args: [ADDRESSES.token, amount] });
-  await send(account, { ...base, address: ADDRESSES.token, abi: tokenAbi, functionName: 'wrap', args: [account, amount] });
+  await send(account, {
+    ...base,
+    address: ADDRESSES.underlying,
+    abi: erc20Abi,
+    functionName: 'mint',
+    args: [account, amount],
+  });
+  await send(account, {
+    ...base,
+    address: ADDRESSES.underlying,
+    abi: erc20Abi,
+    functionName: 'approve',
+    args: [ADDRESSES.token, amount],
+  });
+  await send(account, {
+    ...base,
+    address: ADDRESSES.token,
+    abi: tokenAbi,
+    functionName: 'wrap',
+    args: [account, amount],
+  });
 }
 
 export async function payInvoice(account: Address, id: Hex, amountUnits: number, onStep: (n: number) => void) {
@@ -200,23 +240,49 @@ export async function payInvoice(account: Address, id: Hex, amountUnits: number,
   input.add64(BigInt(Math.round(amountUnits * 1_000_000)));
   const { handles, inputProof } = await input.encrypt();
   onStep(1);
-  const operator = await pub.readContract({ address: ADDRESSES.token, abi: tokenAbi, functionName: 'isOperator', args: [account, ADDRESSES.vault] });
+  const operator = await pub.readContract({
+    address: ADDRESSES.token,
+    abi: tokenAbi,
+    functionName: 'isOperator',
+    args: [account, ADDRESSES.vault],
+  });
   if (!operator) {
-    await send(account, { ...base, address: ADDRESSES.token, abi: tokenAbi, functionName: 'setOperator', args: [ADDRESSES.vault, Math.floor(Date.now() / 1000) + 3600] });
+    await send(account, {
+      ...base,
+      address: ADDRESSES.token,
+      abi: tokenAbi,
+      functionName: 'setOperator',
+      args: [ADDRESSES.vault, Math.floor(Date.now() / 1000) + 3600],
+    });
   }
-  await send(account, { ...base, address: ADDRESSES.vault, abi: vaultAbi, functionName: 'pay', args: [id, toHex(handles[0] as Uint8Array), toHex(inputProof)] });
+  await send(account, {
+    ...base,
+    address: ADDRESSES.vault,
+    abi: vaultAbi,
+    functionName: 'pay',
+    args: [id, toHex(handles[0] as Uint8Array), toHex(inputProof)],
+  });
   onStep(2);
 }
 
 export type Totals = { period: number; income: bigint }[] & { payers?: bigint };
 
 export async function myTotals(account: Address) {
-  const current = Number(await pub.readContract({ address: ADDRESSES.vault, abi: vaultAbi, functionName: 'currentPeriod' }));
+  const current = Number(
+    await pub.readContract({ address: ADDRESSES.vault, abi: vaultAbi, functionName: 'currentPeriod' }),
+  );
   const periods = [current, current - 1, current - 2].filter((p) => p >= 0);
   const incomeHandles = await Promise.all(
-    periods.map((p) => pub.readContract({ address: ADDRESSES.vault, abi: vaultAbi, functionName: 'periodIncome', args: [account, p] })),
+    periods.map((p) =>
+      pub.readContract({ address: ADDRESSES.vault, abi: vaultAbi, functionName: 'periodIncome', args: [account, p] }),
+    ),
   );
-  const countHandle = await pub.readContract({ address: ADDRESSES.vault, abi: vaultAbi, functionName: 'payerCount', args: [account] });
+  const countHandle = await pub.readContract({
+    address: ADDRESSES.vault,
+    abi: vaultAbi,
+    functionName: 'payerCount',
+    args: [account],
+  });
   const values = await decrypt(account, ADDRESSES.vault, [...incomeHandles, countHandle] as Hex[]);
   return {
     months: periods.map((period, i) => ({ period, income: Number(values.get(incomeHandles[i] as Hex) ?? 0n) / 1e6 })),
@@ -231,7 +297,15 @@ export async function issueResult(account: Address, verifier: Address, c: Criter
     address: ADDRESSES.issuer,
     abi: issuerAbi,
     functionName: 'issue',
-    args: [verifier, { months: c.months, minPayers: c.minPayers, minActiveMonths: c.minActiveMonths, minAvgMonthly: BigInt(Math.round(c.minAvgMonthly * 1_000_000)) }],
+    args: [
+      verifier,
+      {
+        months: c.months,
+        minPayers: c.minPayers,
+        minActiveMonths: c.minActiveMonths,
+        minAvgMonthly: BigInt(Math.round(c.minAvgMonthly * 1_000_000)),
+      },
+    ],
     account,
     chain: bscTestnet,
   });
@@ -241,16 +315,37 @@ export type Received = { id: bigint; worker: Address; block: bigint };
 
 export async function resultsForMe(verifier: Address): Promise<Received[]> {
   const logs = await scan((fromBlock, toBlock) =>
-    pub.getContractEvents({ address: ADDRESSES.issuer, abi: issuerAbi, eventName: 'AttestationIssued', args: { verifier }, fromBlock, toBlock }),
+    pub.getContractEvents({
+      address: ADDRESSES.issuer,
+      abi: issuerAbi,
+      eventName: 'AttestationIssued',
+      args: { verifier },
+      fromBlock,
+      toBlock,
+    }),
   );
-  return logs.map((l) => ({ id: l.args.id as bigint, worker: l.args.worker as Address, block: l.blockNumber })).reverse();
+  return logs
+    .map((l) => ({ id: l.args.id as bigint, worker: l.args.worker as Address, block: l.blockNumber }))
+    .reverse();
 }
 
 export async function openResult(account: Address, id: bigint) {
-  const a = await pub.readContract({ address: ADDRESSES.issuer, abi: issuerAbi, functionName: 'getAttestation', args: [id] });
+  const a = await pub.readContract({
+    address: ADDRESSES.issuer,
+    abi: issuerAbi,
+    functionName: 'getAttestation',
+    args: [id],
+  });
   const values = await decrypt(account, ADDRESSES.issuer, [a.approved, a.limit]);
   const payments = await scan((fromBlock, toBlock) =>
-    pub.getContractEvents({ address: ADDRESSES.vault, abi: vaultAbi, eventName: 'InvoicePaid', args: { worker: a.worker }, fromBlock, toBlock }),
+    pub.getContractEvents({
+      address: ADDRESSES.vault,
+      abi: vaultAbi,
+      eventName: 'InvoicePaid',
+      args: { worker: a.worker },
+      fromBlock,
+      toBlock,
+    }),
   );
   return {
     worker: a.worker,
@@ -258,6 +353,10 @@ export async function openResult(account: Address, id: bigint) {
     criteria: { ...a.criteria, minAvgMonthly: Number(a.criteria.minAvgMonthly) / 1e6 },
     approved: values.get(a.approved) === true,
     limit: Number(values.get(a.limit) ?? 0n) / 1e6,
-    payments: payments.map((p) => ({ invoice: p.args.invoiceId as Hex, payer: p.args.payer as Address, period: Number(p.args.period) })),
+    payments: payments.map((p) => ({
+      invoice: p.args.invoiceId as Hex,
+      payer: p.args.payer as Address,
+      period: Number(p.args.period),
+    })),
   };
 }

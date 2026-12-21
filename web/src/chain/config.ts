@@ -12,7 +12,7 @@ export const ADDRESSES = {
 } as const;
 
 /** First block that can hold a Gorah event. Event scans start here. */
-export const DEPLOY_BLOCK = 0n;
+export const DEPLOY_BLOCK = 149_771_700n;
 
 export const RELAYER = {
   chainId: 97,

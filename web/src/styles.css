@@ -491,3 +491,36 @@ select {
 .facts + .muted {
   margin-top: 12px;
 }
+.code {
+  display: inline-block;
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  font-size: 13px;
+}
+a {
+  color: var(--pen);
+}
+.mode {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.mode button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 4px 12px;
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.mode button.is-on {
+  background: var(--ink);
+  color: var(--sheet);
+}

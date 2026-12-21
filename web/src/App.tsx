@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Client } from './screens/Client';
 import { Lender } from './screens/Lender';
+import { Live } from './screens/Live';
 import { Worker } from './screens/Worker';
 import { MODE, actions, useGorah } from './store';
 import { periodOf } from './engine';
@@ -16,6 +17,7 @@ const TABS: { id: Tab; label: string; hint: string }[] = [
 
 export function App() {
   const [tab, setTab] = useState<Tab>('worker');
+  const [live, setLive] = useState(false);
   const state = useGorah();
 
   return (
@@ -25,25 +27,47 @@ export function App() {
           <span className="wordmark">gorah</span>
           <span className="tagline">Private proof of income</span>
         </div>
-        <nav className="tabs" role="tablist" aria-label="Choose who you are in this demo">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              className={tab === t.id ? 'is-on' : ''}
-              onClick={() => {
-                setTab(t.id);
-              }}
-            >
-              <span>{t.label}</span>
-              <small>{t.hint}</small>
-            </button>
-          ))}
-        </nav>
+        <div className="mode" role="group" aria-label="Choose demo or testnet">
+          <button
+            className={live ? '' : 'is-on'}
+            aria-pressed={!live}
+            onClick={() => {
+              setLive(false);
+            }}
+          >
+            Demo
+          </button>
+          <button
+            className={live ? 'is-on' : ''}
+            aria-pressed={live}
+            onClick={() => {
+              setLive(true);
+            }}
+          >
+            Testnet
+          </button>
+        </div>
+        {live ? null : (
+          <nav className="tabs" role="tablist" aria-label="Choose who you are in this demo">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={tab === t.id}
+                className={tab === t.id ? 'is-on' : ''}
+                onClick={() => {
+                  setTab(t.id);
+                }}
+              >
+                <span>{t.label}</span>
+                <small>{t.hint}</small>
+              </button>
+            ))}
+          </nav>
+        )}
       </header>
 
-      {MODE === 'demo' ? (
+      {MODE === 'demo' && !live ? (
         <div className="demo-strip">
           <p>
             Demo mode: the contracts are simulated in your browser, nothing is encrypted yet. Day {state.day}, month{' '}
@@ -61,9 +85,10 @@ export function App() {
       ) : null}
 
       <main>
-        {tab === 'worker' ? <Worker /> : null}
-        {tab === 'client' ? <Client /> : null}
-        {tab === 'lender' ? <Lender /> : null}
+        {live ? <Live /> : null}
+        {!live && tab === 'worker' ? <Worker /> : null}
+        {!live && tab === 'client' ? <Client /> : null}
+        {!live && tab === 'lender' ? <Lender /> : null}
       </main>
 
       <footer className="foot">
