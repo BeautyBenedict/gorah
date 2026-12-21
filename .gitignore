@@ -167,3 +167,4 @@ fhevmTemp
 .env.*
 !.env.example
 ignition-params.json
+web/public/relayer/

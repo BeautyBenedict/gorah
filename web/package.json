@@ -7,11 +7,16 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:single": "SINGLE_FILE=1 vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predev": "node scripts/copy-relayer.mjs",
+    "prebuild": "node scripts/copy-relayer.mjs",
+    "prebuild:single": "node scripts/copy-relayer.mjs"
   },
   "dependencies": {
+    "@zama-fhe/relayer-sdk": "^0.4.5",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "viem": "^2.55.19"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
