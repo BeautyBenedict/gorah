@@ -16,4 +16,4 @@ jobs:
       - run: npm ci
       - run: node scripts/probe-rpc.mjs
         env:
-          VAULT: '0xD3d5cC040010c501d41567feb8B58a465f25F68e'
+          VAULT: '0xF678b0B4522B13479E1675c2e22d566F40C2D7b3'

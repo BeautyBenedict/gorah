@@ -2,7 +2,7 @@ import { createPublicClient, createWalletClient, custom, http, keccak256, toHex 
 import type { Address, Hex } from 'viem';
 import { bscTestnet } from 'viem/chains';
 
-import { ADDRESSES, DEPLOY_BLOCK, RELAYER, RPC_URL, erc20Abi, issuerAbi, tokenAbi, vaultAbi } from './config';
+import { ADDRESSES, RELAYER, RPC_URL, erc20Abi, issuerAbi, tokenAbi, vaultAbi } from './config';
 
 type Eip1193 = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
 declare global {
@@ -147,49 +147,17 @@ export async function decrypt(account: Address, contract: Address, handles: Hex[
   return out;
 }
 
-// ---- Event scans (chunked, because public nodes cap the block range of one query) ----
-const CHUNK = 4_000n;
-async function scan<T>(read: (from: bigint, to: bigint) => Promise<T[]>): Promise<T[]> {
-  const latest = await pub.getBlockNumber();
-  const ranges: [bigint, bigint][] = [];
-  for (let from = DEPLOY_BLOCK; from <= latest; from += CHUNK)
-    ranges.push([from, from + CHUNK - 1n > latest ? latest : from + CHUNK - 1n]);
-  const out: T[] = [];
-  for (let i = 0; i < ranges.length; i += 6) {
-    const batch = await Promise.all(ranges.slice(i, i + 6).map(([a, b]) => read(a, b)));
-    batch.forEach((r) => out.push(...r));
-  }
-  return out;
-}
-
-export type Invoice = { id: Hex; paid: boolean; payer?: Address; period?: number; block?: bigint };
+export type Invoice = { id: Hex; paid: boolean; payer?: Address; period?: number; paidAt?: number };
 
 export async function myInvoices(worker: Address): Promise<Invoice[]> {
-  const created = await scan((fromBlock, toBlock) =>
-    pub.getContractEvents({
-      address: ADDRESSES.vault,
-      abi: vaultAbi,
-      eventName: 'InvoiceCreated',
-      args: { worker },
-      fromBlock,
-      toBlock,
-    }),
-  );
-  const paid = await scan((fromBlock, toBlock) =>
-    pub.getContractEvents({
-      address: ADDRESSES.vault,
-      abi: vaultAbi,
-      eventName: 'InvoicePaid',
-      args: { worker },
-      fromBlock,
-      toBlock,
-    }),
-  );
-  return created
-    .map((e) => {
-      const id = e.args.invoiceId as Hex;
-      const p = paid.find((x) => x.args.invoiceId === id);
-      return { id, paid: Boolean(p), payer: p?.args.payer, period: p?.args.period, block: e.blockNumber };
+  const [ids, payments] = await Promise.all([
+    pub.readContract({ address: ADDRESSES.vault, abi: vaultAbi, functionName: 'invoicesOf', args: [worker] }),
+    pub.readContract({ address: ADDRESSES.vault, abi: vaultAbi, functionName: 'paymentsOf', args: [worker] }),
+  ]);
+  return ids
+    .map((id) => {
+      const p = payments.find((x) => x.invoiceId === id);
+      return { id, paid: Boolean(p), payer: p?.payer, period: p?.period, paidAt: p ? Number(p.paidAt) : undefined };
     })
     .reverse();
 }
@@ -311,22 +279,29 @@ export async function issueResult(account: Address, verifier: Address, c: Criter
   });
 }
 
-export type Received = { id: bigint; worker: Address; block: bigint };
+export type Received = { id: bigint; worker: Address };
 
 export async function resultsForMe(verifier: Address): Promise<Received[]> {
-  const logs = await scan((fromBlock, toBlock) =>
-    pub.getContractEvents({
-      address: ADDRESSES.issuer,
-      abi: issuerAbi,
-      eventName: 'AttestationIssued',
-      args: { verifier },
-      fromBlock,
-      toBlock,
-    }),
+  const ids = await pub.readContract({
+    address: ADDRESSES.issuer,
+    abi: issuerAbi,
+    functionName: 'attestationsFor',
+    args: [verifier],
+  });
+  const rows = await Promise.all(
+    ids.map(async (id) => ({
+      id,
+      worker: (
+        await pub.readContract({
+          address: ADDRESSES.issuer,
+          abi: issuerAbi,
+          functionName: 'getAttestation',
+          args: [id],
+        })
+      ).worker,
+    })),
   );
-  return logs
-    .map((l) => ({ id: l.args.id as bigint, worker: l.args.worker as Address, block: l.blockNumber }))
-    .reverse();
+  return rows.reverse();
 }
 
 export async function openResult(account: Address, id: bigint) {
@@ -337,16 +312,12 @@ export async function openResult(account: Address, id: bigint) {
     args: [id],
   });
   const values = await decrypt(account, ADDRESSES.issuer, [a.approved, a.limit]);
-  const payments = await scan((fromBlock, toBlock) =>
-    pub.getContractEvents({
-      address: ADDRESSES.vault,
-      abi: vaultAbi,
-      eventName: 'InvoicePaid',
-      args: { worker: a.worker },
-      fromBlock,
-      toBlock,
-    }),
-  );
+  const payments = await pub.readContract({
+    address: ADDRESSES.vault,
+    abi: vaultAbi,
+    functionName: 'paymentsOf',
+    args: [a.worker],
+  });
   return {
     worker: a.worker,
     issuedAt: Number(a.issuedAt),
@@ -354,9 +325,9 @@ export async function openResult(account: Address, id: bigint) {
     approved: values.get(a.approved) === true,
     limit: Number(values.get(a.limit) ?? 0n) / 1e6,
     payments: payments.map((p) => ({
-      invoice: p.args.invoiceId as Hex,
-      payer: p.args.payer as Address,
-      period: Number(p.args.period),
+      invoice: p.invoiceId,
+      payer: p.payer,
+      period: Number(p.period),
     })),
   };
 }

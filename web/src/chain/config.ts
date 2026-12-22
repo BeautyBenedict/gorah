@@ -7,12 +7,9 @@ export const EXPLORER = 'https://testnet.bscscan.com';
 export const ADDRESSES = {
   token: '0xbD875FBC6048461f703691793049Da082CeF9e78',
   underlying: '0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC',
-  vault: '0xD3d5cC040010c501d41567feb8B58a465f25F68e',
-  issuer: '0xf7d98bCa84FB601580994d9005EEB641564C2027',
+  vault: '0xF678b0B4522B13479E1675c2e22d566F40C2D7b3',
+  issuer: '0x64a2996d69A2CC63F736C6793a237B30890f5f19',
 } as const;
-
-/** First block that can hold a Gorah event. Event scans start here. */
-export const DEPLOY_BLOCK = 149_771_700n;
 
 export const RELAYER = {
   chainId: 97,
@@ -31,6 +28,9 @@ export const vaultAbi = parseAbi([
   'function periodIncome(address worker, uint32 period) view returns (bytes32)',
   'function payerCount(address worker) view returns (bytes32)',
   'function currentPeriod() view returns (uint32)',
+  'function invoices(bytes32) view returns (address worker, bool paid)',
+  'function invoicesOf(address worker) view returns (bytes32[])',
+  'function paymentsOf(address worker) view returns ((bytes32 invoiceId, address payer, uint32 period, uint64 paidAt)[])',
   'event InvoiceCreated(bytes32 indexed invoiceId, address indexed worker)',
   'event InvoicePaid(bytes32 indexed invoiceId, address indexed worker, address indexed payer, uint32 period)',
 ]);
@@ -38,6 +38,7 @@ export const vaultAbi = parseAbi([
 export const issuerAbi = parseAbi([
   'function issue(address verifier, (uint8 months, uint8 minPayers, uint8 minActiveMonths, uint64 minAvgMonthly) criteria) returns (uint256)',
   'function getAttestation(uint256 id) view returns ((address worker, address verifier, uint64 issuedAt, (uint8 months, uint8 minPayers, uint8 minActiveMonths, uint64 minAvgMonthly) criteria, bytes32 approved, bytes32 limit))',
+  'function attestationsFor(address verifier) view returns (uint256[])',
   'event AttestationIssued(uint256 indexed id, address indexed worker, address indexed verifier)',
 ]);
 

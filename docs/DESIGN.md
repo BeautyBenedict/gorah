@@ -63,8 +63,8 @@ Functioning BSC-testnet deployment and live web demo, contract and frontend code
 
 | Contract                                                                            | Address                                      |
 | ----------------------------------------------------------------------------------- | -------------------------------------------- |
-| IncomeVault                                                                         | `0xD3d5cC040010c501d41567feb8B58a465f25F68e` |
-| ProofIssuer                                                                         | `0xf7d98bCa84FB601580994d9005EEB641564C2027` |
+| IncomeVault                                                                         | `0xF678b0B4522B13479E1675c2e22d566F40C2D7b3` |
+| ProofIssuer                                                                         | `0x64a2996d69A2CC63F736C6793a237B30890f5f19` |
 | Payment token (cUSDCMock, taken from other hackathon repos, not yet verified by us) | `0xbD875FBC6048461f703691793049Da082CeF9e78` |
 
-The vault and issuer are linked with the one-time `setIssuer` call. Verified on 2026-12-21 with `scripts/smoke-bsc.mjs` (workflow "Smoke test on BSC testnet"): mint and wrap, create invoice, `setOperator`, encrypted `pay`, worker decrypts the period income and payer count, and a proof issued to a verifier decrypts to approved with a limit of 3x. The operator model and the ACL on the returned transfer handle work on the real token.
+Redeployed on 2026-12-22 with on-chain lists (`invoicesOf`, `paymentsOf`, `attestationsFor`), because public BSC-testnet nodes reject or throttle wide event-log scans. The vault and issuer are linked with the one-time `setIssuer` call. Verified on 2026-12-21 with `scripts/smoke-bsc.mjs` (workflow "Smoke test on BSC testnet"): mint and wrap, create invoice, `setOperator`, encrypted `pay`, worker decrypts the period income and payer count, and a proof issued to a verifier decrypts to approved with a limit of 3x. The operator model and the ACL on the returned transfer handle work on the real token.

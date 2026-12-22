@@ -23,8 +23,8 @@ jobs:
           BSC_TESTNET_RPC_URL: ${{ secrets.BSC_TESTNET_RPC_URL }}
           BSC_TESTNET_PRIVATE_KEY: ${{ secrets.BSC_TESTNET_PRIVATE_KEY }}
           TOKEN: '0xbD875FBC6048461f703691793049Da082CeF9e78'
-          VAULT: '0xD3d5cC040010c501d41567feb8B58a465f25F68e'
-          ISSUER: '0xf7d98bCa84FB601580994d9005EEB641564C2027'
+          VAULT: '0xF678b0B4522B13479E1675c2e22d566F40C2D7b3'
+          ISSUER: '0x64a2996d69A2CC63F736C6793a237B30890f5f19'
         run: |
           node scripts/find-deploy-block.mjs
           node scripts/smoke-bsc.mjs
