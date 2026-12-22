@@ -40,6 +40,7 @@ contract ProofIssuer is ZamaMultiChainConfig {
 
     IncomeVault public immutable vault;
     uint256 public attestationCount;
+    mapping(address => uint256[]) private _forVerifier;
     mapping(uint256 => Attestation) private _attestations;
 
     event AttestationIssued(uint256 indexed id, address indexed worker, address indexed verifier);
@@ -58,6 +59,7 @@ contract ProofIssuer is ZamaMultiChainConfig {
         (ebool approved, euint64 limit) = _evaluate(msg.sender, criteria);
 
         id = ++attestationCount;
+        _forVerifier[verifier].push(id);
         Attestation storage a = _attestations[id];
         a.worker = msg.sender;
         a.verifier = verifier;
@@ -77,6 +79,11 @@ contract ProofIssuer is ZamaMultiChainConfig {
     }
 
     /// @notice Public record of what was asked, plus encrypted results only the worker and verifier can decrypt.
+    /// @notice Ids of the results shared with a verifier, oldest first.
+    function attestationsFor(address verifier) external view returns (uint256[] memory) {
+        return _forVerifier[verifier];
+    }
+
     function getAttestation(uint256 id) external view returns (Attestation memory) {
         return _attestations[id];
     }

@@ -71,6 +71,25 @@ void describe('Gorah: confidential income proof', async function () {
     );
   });
 
+  void it('lists invoices, payments and shared results without event scans', async function () {
+    const { vault, issuer } = await setup();
+    await payInvoice(vault, id(7), 900n * USDC);
+    await vault.write.createInvoice([id(8)], { account: worker.account });
+
+    assert.deepEqual(await vault.read.invoicesOf([worker.account.address]), [id(7), id(8)]);
+    const payments = await vault.read.paymentsOf([worker.account.address]);
+    assert.equal(payments.length, 1);
+    assert.equal(payments[0].invoiceId, id(7));
+    assert.equal(payments[0].payer.toLowerCase(), payer.account.address.toLowerCase());
+
+    await issuer.write.issue(
+      [verifier.account.address, { months: 1, minPayers: 1, minActiveMonths: 1, minAvgMonthly: 500n * USDC }],
+      { account: worker.account },
+    );
+    assert.deepEqual(await issuer.read.attestationsFor([verifier.account.address]), [1n]);
+    assert.deepEqual(await issuer.read.attestationsFor([stranger.account.address]), []);
+  });
+
   void it('does not let an invoice be paid twice', async function () {
     const { vault } = await setup();
     await payInvoice(vault, id(2), 100n * USDC);

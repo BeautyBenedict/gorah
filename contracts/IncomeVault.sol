@@ -19,6 +19,13 @@ contract IncomeVault is ZamaMultiChainConfig {
         bool paid;
     }
 
+    struct PaymentRecord {
+        bytes32 invoiceId;
+        address payer;
+        uint32 period;
+        uint64 paidAt;
+    }
+
     IConfidentialToken public immutable token;
     address public immutable deployer;
     address public issuer;
@@ -27,6 +34,9 @@ contract IncomeVault is ZamaMultiChainConfig {
     mapping(address => mapping(uint32 => euint64)) private _periodIncome;
     mapping(address => euint8) private _payerCount;
     mapping(address => mapping(address => bool)) private _seenPayer;
+    // Public lists so apps can read history with plain calls instead of scanning event logs.
+    mapping(address => bytes32[]) private _invoicesOf;
+    mapping(address => PaymentRecord[]) private _paymentsOf;
 
     event InvoiceCreated(bytes32 indexed invoiceId, address indexed worker);
     event InvoicePaid(bytes32 indexed invoiceId, address indexed worker, address indexed payer, uint32 period);
@@ -49,6 +59,7 @@ contract IncomeVault is ZamaMultiChainConfig {
     function createInvoice(bytes32 invoiceId) external {
         require(invoices[invoiceId].worker == address(0), "invoice exists");
         invoices[invoiceId] = Invoice({worker: msg.sender, paid: false});
+        _invoicesOf[msg.sender].push(invoiceId);
         emit InvoiceCreated(invoiceId, msg.sender);
     }
 
@@ -82,7 +93,20 @@ contract IncomeVault is ZamaMultiChainConfig {
             if (issuer != address(0)) FHE.allow(count, issuer);
         }
 
+        _paymentsOf[worker].push(
+            PaymentRecord({invoiceId: invoiceId, payer: msg.sender, period: period, paidAt: uint64(block.timestamp)})
+        );
         emit InvoicePaid(invoiceId, worker, msg.sender, period);
+    }
+
+    /// @notice Invoice ids a worker has created, oldest first.
+    function invoicesOf(address worker) external view returns (bytes32[] memory) {
+        return _invoicesOf[worker];
+    }
+
+    /// @notice Public payment history of a worker (who paid which invoice and when, never how much).
+    function paymentsOf(address worker) external view returns (PaymentRecord[] memory) {
+        return _paymentsOf[worker];
     }
 
     /// @notice Encrypted income handle for a worker and period. Only permitted addresses can decrypt it.
